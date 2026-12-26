@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ParkSense</title>
+<meta name="claude:search" content="ParkSense is a prototype student parking website. Users see which zones still have empty car or motorcycle slots, fill a short form when they park, fill another when they leave, and can note down parking damage. Slot data is simulated sample data.">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#14202e;--mut:#5b6877;--line:#d8dee6;--pri:#1f4fd8;--ok:#127a45;--okbg:#e3f5ea;--no:#8a94a3;--nobg:#e8ebef}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#19212b;--ink:#eef2f7;--mut:#9ba8b8;--line:#2c3744;--pri:#7ea2ff;--ok:#5fd392;--okbg:#14352a;--no:#6f7b8a;--nobg:#222b36}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:16px}section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h1{margin:0;font-size:30px;color:var(--pri)}h2{margin:0 0 10px;font-size:18px}p{margin:4px 0;color:var(--mut)}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px}
+button{cursor:pointer}.main{background:var(--pri);color:var(--bg);border-color:var(--pri);font-weight:600;width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}[aria-pressed=true]{background:var(--pri);color:var(--bg);border-color:var(--pri)}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.slot{padding:12px 0;font-weight:700;background:var(--okbg);color:var(--ok);border:2px solid var(--ok)}
+.slot:disabled{background:var(--nobg);color:var(--no);border-color:transparent;cursor:default}
+.slot.sel{background:var(--pri);color:var(--bg);border-color:var(--pri)}
+label{display:block;margin-bottom:10px;font-size:14px}label input,label select{display:block;width:100%;margin-top:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header style="margin:8px 0 14px"><h1>ParkSense</h1><p>No more circling for parking. Check which zone has space and head straight there. Free for UiTM Machang students.</p><p><small>Student project prototype. Slot data is sample only. Not an official UiTM website.</small></p></header>
+
+<section id="ticket" hidden><h2>You are parked</h2><div id="info"></div>
+<form id="out"><label>Leaving? Enter your plate number to confirm<input id="platout" required></label><p id="errout" role="alert"></p><button class="main">Check out</button></form></section>
+<p id="done" role="status"></p>
+
+<section>
+<h2>Which zone has space?</h2>
+<div class="row" id="types"></div>
+<div class="row" id="zones"></div>
+<p id="count" aria-live="polite" style="margin-bottom:10px"></p>
+<div id="grid"></div>
+<p><small>Green: empty. Grey: taken. Arrived? Tap the slot you parked in.</small></p>
+</section>
+
+<section id="formbox" hidden>
+<h2 id="ftitle"></h2>
+<form id="form">
+<label>Name<input id="nama" required></label>
+<label>Matric number<input id="matrik" required inputmode="numeric"></label>
+<label>Vehicle plate number<input id="plat" required></label>
+<p id="err" role="alert"></p>
+<button class="main">Check in</button>
+</form>
+</section>
+<section>
+<h2>Report a problem</h2>
+<p>Broken light, pothole, faded lines or other damage.</p>
+<form id="rep">
+<label>Zone<select id="rzone"><option>Zone A</option><option>Zone B</option><option>Zone C</option><option>Zone D</option></select></label>
+<label>Problem<select id="rkind"><option>Broken light</option><option>Pothole or damaged road</option><option>Faded parking lines</option><option>Damaged signboard</option><option>Other</option></select></label>
+<label>Details<input id="rtext" required placeholder="e.g. near slot A4"></label>
+<p id="rmsg" role="status"></p>
+<button class="main">Save report</button>
+</form>
+<div id="rlist"></div>
+<p><small>Demo: reports stay on this device and are not sent to anyone.</small></p>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const TYPES={K:'Car',M:'Motorcycle'},ZONES=['A','B','C','D'],FIELDS=['nama','matrik','plat','platout','rzone','rkind','rtext'];
+const CAP={K:{A:40,B:10,C:10,D:30},M:{A:15,B:0,C:0,D:50}};
+let type='K',zone='A',sel=null,car=null;
+try{car=JSON.parse(localStorage.getItem('parksense-in'))}catch(e){}
+const save=()=>{try{localStorage.setItem('parksense-in',JSON.stringify(car))}catch(e){}};
+const code=n=>type+'-'+zone+String(n).padStart(2,'0');
+const busy=(z,n)=>(n*7+z.charCodeAt(0))%5<2||car?.slot===type+'-'+z+String(n).padStart(2,'0');
+const freeIn=z=>Array.from({length:CAP[type][z]},(_,i)=>i+1).filter(n=>!busy(z,n)).length;
+const jam=t=>new Date(t).toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit'});
+
+function tabs(el,items,cur,pick){
+  el.replaceChildren(...items.map(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',k===cur);b.onclick=()=>{pick(k);sel=null;draw()};return b}));
+}
+function draw(){
+  tabs($('types'),Object.entries(TYPES),type,k=>type=k);
+  tabs($('zones'),ZONES.map(z=>[z,`Zone ${z}: ${!CAP[type][z]?'none':freeIn(z)?freeIn(z)+' free':'full'}`]),zone,k=>zone=k);
+  const best=ZONES.reduce((a,b)=>freeIn(b)>freeIn(a)?b:a);
+  $('count').textContent=freeIn(best)?`Suggested: head to Zone ${best} (${freeIn(best)} slots free).`:'All zones are full.';
+  $('grid').replaceChildren(...Array.from({length:CAP[type][zone]},(_,i)=>{
+    const c=code(i+1),b=document.createElement('button'),full=busy(zone,i+1);
+    b.className='slot'+(sel===c?' sel':'');b.textContent=zone+(i+1);b.disabled=full;
+    b.setAttribute('aria-label',c+(full?' taken':' empty'));
+    if(!full)b.onclick=()=>{if(car){$('done').textContent='You are already checked in. Check out first.';$('ticket').scrollIntoView({behavior:'smooth'});return}sel=c;$('done').textContent='';draw();$('formbox').scrollIntoView({behavior:'smooth'})};
+    return b;
+  }));
+  if(!CAP[type][zone])$('grid').textContent='No parking here';
+  $('formbox').hidden=!sel||!!car;
+  $('ftitle').textContent='Check in: slot '+sel;
+  $('ticket').hidden=!car;
+  if(car)$('info').replaceChildren(...[`Slot ${car.slot}`,`${car.nama} (${car.matrik})`,`Plate: ${car.plat}`,`Time in: ${jam(car.masuk)}`].map((t,i)=>{const p=document.createElement(i?'p':'h2');p.textContent=t;return p}));
+}
+const norm=v=>v.replace(/\s/g,'').toUpperCase();
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const d={slot:sel,masuk:Date.now()};['nama','matrik','plat'].forEach(f=>d[f]=$(f).value.trim());
+  if(!d.nama||!d.matrik||!d.plat){$('err').textContent='Please fill in all fields.';return}
+  d.plat=d.plat.toUpperCase();car=d;save();sel=null;$('err').textContent='';$('form').reset();draw();$('ticket').scrollIntoView({behavior:'smooth'});
+};
+$('out').onsubmit=e=>{
+  e.preventDefault();
+  if(norm($('platout').value)!==norm(car.plat)){$('errout').textContent='Plate number does not match your check-in.';return}
+  $('done').textContent=`Slot ${car.slot} is now free. Time out: ${jam(Date.now())}. Drive safe!`;
+  car=null;save();$('errout').textContent='';$('out').reset();draw();$('done').scrollIntoView({behavior:'smooth'});
+};
+let reports=[];
+try{reports=JSON.parse(localStorage.getItem('parksense-reports'))||[]}catch(e){}
+const showReports=()=>$('rlist').replaceChildren(...reports.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
+$('rep').onsubmit=e=>{
+  e.preventDefault();
+  const t=$('rtext').value.trim();
+  if(!t){$('rmsg').textContent='Please describe the problem.';return}
+  reports.unshift(`${$('rzone').value}, ${$('rkind').value}: ${t}`);
+  try{localStorage.setItem('parksense-reports',JSON.stringify(reports))}catch(e){}
+  $('rtext').value='';$('rmsg').textContent='Report saved.';showReports();
+};
+showReports();
+window.claude?.hot?.snapshot(()=>({type,zone,sel,f:FIELDS.map(f=>$(f).value)}));
+function start(s){if(s?.f){({type,zone,sel}=s);FIELDS.forEach((f,i)=>$(f).value=s.f[i])}draw()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+</script>
+</body>
+</html>
