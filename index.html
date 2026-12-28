@@ -4,125 +4,320 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ParkSense</title>
-<meta name="claude:search" content="ParkSense is a prototype student parking website. Users see which zones still have empty car or motorcycle slots, fill a short form when they park, fill another when they leave, and can note down parking damage. Slot data is simulated sample data.">
+<meta name="claude:search" content="ParkSense is a prototype community parking website for students. Students sign in, check in to a car or motorcycle slot, announce when they are leaving, and confirm each other's updates. It has a cute pastel look and sample data.">
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--ink:#14202e;--mut:#5b6877;--line:#d8dee6;--pri:#1f4fd8;--ok:#127a45;--okbg:#e3f5ea;--no:#8a94a3;--nobg:#e8ebef}
-@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#19212b;--ink:#eef2f7;--mut:#9ba8b8;--line:#2c3744;--pri:#7ea2ff;--ok:#5fd392;--okbg:#14352a;--no:#6f7b8a;--nobg:#222b36}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:680px;margin:auto;padding:16px}section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-h1{margin:0;font-size:30px;color:var(--pri)}h2{margin:0 0 10px;font-size:18px}p{margin:4px 0;color:var(--mut)}
-button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px}
-button{cursor:pointer}.main{background:var(--pri);color:var(--bg);border-color:var(--pri);font-weight:600;width:100%}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}[aria-pressed=true]{background:var(--pri);color:var(--bg);border-color:var(--pri)}
-#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.slot{padding:12px 0;font-weight:700;background:var(--okbg);color:var(--ok);border:2px solid var(--ok)}
-.slot:disabled{background:var(--nobg);color:var(--no);border-color:transparent;cursor:default}
-.slot.sel{background:var(--pri);color:var(--bg);border-color:var(--pri)}
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap');
+:root{--bg:#f0f7ff;--card:#fff;--ink:#2d3561;--mut:#5f688f;--line:#f7c6dc;--pri:#2563c9}
+@media(prefers-color-scheme:dark){:root{--bg:#171d33;--card:#222a47;--ink:#eef3ff;--mut:#b3bddd;--line:#5b4468;--pri:#8fc2ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:16px}h1,h2{font-family:Fredoka,Nunito,sans-serif;margin:0 0 8px}h2{font-size:21px}p{margin:4px 0 10px;color:var(--mut)}
+section{background:var(--card);border:2px solid var(--line);border-radius:26px;padding:16px;margin-bottom:14px}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:10px 14px}
+button{cursor:pointer}[aria-pressed=true],.main{background:var(--pri);border-color:var(--pri);color:var(--bg);font-weight:700}
 label{display:block;margin-bottom:10px;font-size:14px}label input,label select{display:block;width:100%;margin-top:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.row button{flex:1}
+.hero{background:#ffd3e2;color:#5a2a48;border-radius:30px;text-align:center;padding:16px;margin-bottom:14px}.hero p{color:#5a2a48;margin:0}.hero svg{display:block;width:180px;margin:0 auto}
+#zones{display:grid;grid-template-columns:1fr 1fr}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.slot{padding:8px 0;border-radius:14px;font-weight:700;color:#33263a;line-height:1.3}.slot small{display:block;font-size:10px}
+.available{background:#d9f6e6;border-color:#4fbd85}.occupied{background:#ece7f2;border-color:#cfc5dc}.leaving{background:#ffe6a3;border-color:#e3b12f}
+.slot.sel{outline:3px solid var(--pri);outline-offset:1px}.slot.mine{border-color:var(--pri);border-width:4px}
+.key span{display:inline-block;border:2px solid;border-radius:99px;padding:0 10px;margin:0 4px 6px 0;font-size:12px;color:#33263a}
 [hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.buddy{animation:hop 1.6s ease-in-out infinite alternate}@keyframes hop{to{transform:translateY(-6px)}}}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:6px;background:var(--bg);padding:8px 0;margin-bottom:8px}nav button{flex:1;padding:10px 4px}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.zc{border-radius:22px;padding:14px;text-align:center}.zc b{display:block;font:600 44px/1.1 Fredoka,Nunito,sans-serif;color:var(--pri)}.zc small{display:block;color:var(--mut)}
+#zones{grid-template-columns:1fr 1fr!important}
+.hero{padding:12px}.hero svg{width:120px}
+.hero{background:linear-gradient(135deg,#bfe0ff,#ffc9e0);color:#26305e}.hero p{color:#26305e}
+#cards .zc:nth-child(odd){background:#dcecff;border-color:#9ccaf5}#cards .zc:nth-child(even){background:#ffe0ee;border-color:#f7b0d0}
+.zc,.zc small{color:#26305e}.zc b{color:#2563c9}
+.main,[aria-pressed=true]{background:#2563c9;border-color:#2563c9;color:#fff}
+#nav [aria-pressed=true]{background:#d6337c;border-color:#d6337c}
+h2{color:var(--pri)}
 </style>
 </head>
 <body>
 <main>
-<header style="margin:8px 0 14px"><h1>ParkSense</h1><p>No more circling for parking. Check which zone has space and head straight there. Free for UiTM Machang students.</p><p><small>Student project prototype. Slot data is sample only. Not an official UiTM website.</small></p></header>
+<header class="hero"><svg viewBox="0 0 200 110" aria-hidden="true"><ellipse cx="100" cy="102" rx="60" ry="5" fill="#e9a9c2"/><g class="buddy"><path d="M62 52q6-32 38-32t38 32z" fill="#8fd3ff"/><rect x="42" y="46" width="116" height="42" rx="20" fill="#8fd3ff"/><path d="M73 48q5-20 27-20t27 20z" fill="#fff"/><rect x="54" y="82" width="20" height="16" rx="7" fill="#4a3548"/><rect x="126" y="82" width="20" height="16" rx="7" fill="#4a3548"/><circle cx="80" cy="64" r="6" fill="#4a3548"/><circle cx="120" cy="64" r="6" fill="#4a3548"/><circle cx="82" cy="62" r="2" fill="#fff"/><circle cx="122" cy="62" r="2" fill="#fff"/><path d="M91 70q9 9 18 0" fill="none" stroke="#4a3548" stroke-width="3" stroke-linecap="round"/><g fill="#ff8fb3" opacity=".7"><circle cx="65" cy="74" r="6"/><circle cx="135" cy="74" r="6"/></g></g></svg><h1>ParkSense</h1><p><b>Parking updates by students, for students.</b></p><p><small>UiTM Machang student project. Sample data, not an official UiTM website.</small></p></header>
 
-<section id="ticket" hidden><h2>You are parked</h2><div id="info"></div>
-<form id="out"><label>Leaving? Enter your plate number to confirm<input id="platout" required></label><p id="errout" role="alert"></p><button class="main">Check out</button></form></section>
-<p id="done" role="status"></p>
+<section id="login" hidden><h2>Student sign in</h2>
+<form id="lform">
+  <label>
+    Name
+    <input id="nama" required>
+  </label>
 
-<section>
-<h2>Which zone has space?</h2>
-<div class="row" id="types"></div>
-<div class="row" id="zones"></div>
-<p id="count" aria-live="polite" style="margin-bottom:10px"></p>
-<div id="grid"></div>
-<p><small>Green: empty. Grey: taken. Arrived? Tap the slot you parked in.</small></p>
-</section>
+  <label>
+    Matric number
+    <input id="matrik" required inputmode="numeric"
+    pattern="[0-9]{10}" title="10 digits">
+  </label>
 
-<section id="formbox" hidden>
-<h2 id="ftitle"></h2>
-<form id="form">
-<label>Name<input id="nama" required></label>
-<label>Matric number<input id="matrik" required inputmode="numeric"></label>
-<label>Vehicle plate number<input id="plat" required></label>
-<p id="err" role="alert"></p>
-<button class="main">Check in</button>
+  <button class="main" style="width:100%">Enter</button>
 </form>
+
+<button type="button" id="adminBtn"
+style="width:100%;margin-top:10px">
+  Admin Login
+</button>
 </section>
-<section>
-<h2>Report a problem</h2>
-<p>Broken light, pothole, faded lines or other damage.</p>
-<form id="rep">
-<label>Zone<select id="rzone"><option>Zone A</option><option>Zone B</option><option>Zone C</option><option>Zone D</option></select></label>
+
+<section id="adminLogin" hidden>
+  <h2>Admin Login</h2>
+
+  <form id="adminForm">
+    <label>
+      Username
+      <input id="adminUser" required>
+    </label>
+
+    <label>
+      Password
+      <input id="adminPass" type="password" required>
+    </label>
+
+    <button class="main" style="width:100%">
+      Login as Admin
+    </button>
+  </form>
+
+  <button type="button" id="backStudent"
+  style="width:100%;margin-top:10px">
+    Back to Student Login
+  </button>
+
+  <p id="adminMsg"></p>
+</section>
+
+<section id="adminDashboard" hidden>
+  <h2>Admin Dashboard</h2>
+  <p>Welcome, Administrator!</p>
+  <div id="adminStats" class="row"></div>
+
+  <h2>Parking Updates</h2>
+  <div id="adminParking"></div>
+
+  <h2>Student Reports</h2>
+  <div id="adminReports"></div>
+
+  <button type="button" id="adminLogout" class="main"
+  style="width:100%;margin-top:12px">Logout Admin</button>
+</section>
+
+<div id="app" hidden>
+<nav id="nav"></nav>
+<section id="mine" hidden><h2 id="mtitle"></h2><p id="mtext"></p><div class="row" id="mbtns"></div></section>
+<div id="p-home"><section><p id="who"></p><h2>Which zone has space?</h2><div class="row" id="types"></div><p id="hint"></p><div id="cards"></div></section></div>
+<div id="p-slots" hidden><section><h2 id="stitle"></h2><div class="row" id="zones"></div>
+<div class="key"><span class="available">Available</span><span class="leaving">Leaving soon</span><span class="occupied">Occupied</span></div>
+<div id="grid"></div></section>
+<section id="panel" hidden><h2 id="ptitle"></h2><p id="ptext"></p><div id="platebox"><label>Plate number<input id="plat"></label><label>What time will you leave?<input id="until" type="time"></label></div><div class="row" id="pbtns"></div></section>
+
+</div>
+<p id="msg" role="status"></p>
+<div id="p-community" hidden><section><h2>Community Update</h2><p>Check these updates from other students.</p><div id="pending"></div></section>
+<section><h2>Report a problem</h2>
+<form id="rep"><label>Zone<select id="rzone"><option>Medan Ilmu</option><option>Blok A</option><option>Student Centre</option><option>Blok C</option><option>Blok D</option></select></label>
 <label>Problem<select id="rkind"><option>Broken light</option><option>Pothole or damaged road</option><option>Faded parking lines</option><option>Damaged signboard</option><option>Other</option></select></label>
-<label>Details<input id="rtext" required placeholder="e.g. near slot A4"></label>
-<p id="rmsg" role="status"></p>
-<button class="main">Save report</button>
-</form>
-<div id="rlist"></div>
-<p><small>Demo: reports stay on this device and are not sent to anyone.</small></p>
-</section>
+<label>Details<input id="rtext" required placeholder="e.g. near slot A4"></label><button class="main" style="width:100%">Save report</button></form>
+<div id="rlist"></div></section>
+</div>
+<div id="p-account" hidden><section><h2>My account</h2><p id="acc"></p><div class="row"><button id="swap">Demo: switch student</button><button id="logout">Sign out</button></div></section></div>
+<p><small>Demo: everything is saved on this device only.</small></p>
+</div>
 </main>
 <script>
 const $=i=>document.getElementById(i);
-const TYPES={K:'Car',M:'Motorcycle'},ZONES=['A','B','C','D'],FIELDS=['nama','matrik','plat','platout','rzone','rkind','rtext'];
-const CAP={K:{A:40,B:10,C:10,D:30},M:{A:15,B:0,C:0,D:50}};
-let type='K',zone='A',sel=null,car=null;
-try{car=JSON.parse(localStorage.getItem('parksense-in'))}catch(e){}
-const save=()=>{try{localStorage.setItem('parksense-in',JSON.stringify(car))}catch(e){}};
-const code=n=>type+'-'+zone+String(n).padStart(2,'0');
-const busy=(z,n)=>(n*7+z.charCodeAt(0))%5<2||car?.slot===type+'-'+z+String(n).padStart(2,'0');
-const freeIn=z=>Array.from({length:CAP[type][z]},(_,i)=>i+1).filter(n=>!busy(z,n)).length;
-const jam=t=>new Date(t).toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit'});
-
+const CAP={K:{A:40,B:10,C:10,D:30},M:{A:15,B:0,C:0,D:50}},TYPES={K:'Car',M:'Motorcycle'},ZONES=['A','B','C','D'];
+const NAME={available:'Available',leaving:'Leaving soon',occupied:'Occupied'};
+const zname=z=>({A:type==='K'?'Medan Ilmu':'Blok A',B:'Student Centre',C:'Blok C',D:'Blok D'})[z];
+const MIN=60000,KEY='parksense-v2';
+let db={me:1,users:{},slots:{},reports:[]},type='K',zone='A',sel=null,page='home';
+try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const id=(z,n)=>type+'-'+z+String(n).padStart(2,'0');
+const me=()=>db.users[db.me];
+function get(k){
+  const s=db.slots[k],z=k[2],n=Number(k.slice(3));
+  if(!s)return{s:(n*7+z.charCodeAt(0))%5<2?'occupied':'available'};
+  if(s.s==='likely'||s.s==='unknown'){s.s='occupied';delete s.by;delete s.report}
+  if(s.s==='leaving'&&Date.now()>(s.left?s.at+15*MIN:s.until+5*MIN)){s.s='occupied';delete s.until;delete s.left;delete s.by}
+  return s;
+}
+const put=(k,s,extra)=>{db.slots[k]={s,at:Date.now(),...extra}};
+const btn=(text,fn,main)=>{const b=document.createElement('button');b.type='button';b.textContent=text;if(main)b.className='main';b.onclick=fn;return b};
+function act(fn,text){fn();save();$('msg').textContent=text;sel=null;draw()}
+const owner=k=>Object.keys(db.users).find(u=>db.users[u].slot===k);
+function checkIn(k){
+  const plate=$('plat').value.trim().toUpperCase();
+  if(!plate){$('msg').textContent='Enter your plate number first.';return}
+  const [h,m]=$('until').value.split(':').map(Number),due=new Date().setHours(h,m,59,0);
+  if(!$('until').value||due<Date.now()){$('msg').textContent='Choose a leaving time later today.';return}
+  act(()=>{me().slot=k;me().plate=plate;me().due=due;put(k,'occupied')},'Checked in at '+k+'.');
+}
+// one report changes the status, a second student confirms it
+function report(k,empty){
+  const s=get(k),by=String(db.me);
+  if(s.by===by){$('msg').textContent='You already updated this slot. Another student needs to check it.';return}
+  if(empty){
+    if(s.s==='available'){$('msg').textContent=k+' already shows Available.';return}
+    if(s.left||s.report==='empty')return act(()=>{const o=owner(k);if(o)delete db.users[o].slot;put(k,'available')},'Confirmed. '+k+' is now Available.');
+    return act(()=>put(k,s.s,{until:s.until,check:s.check,report:'empty',by}),'Thanks. Another student needs to confirm that '+k+' is empty.');
+  }
+  if(s.left||s.report||s.check)return act(()=>put(k,'occupied'),k+' stays Occupied.');
+  act(()=>put(k,'occupied',{report:'full',by}),k+' marked as Occupied.');
+}
 function tabs(el,items,cur,pick){
-  el.replaceChildren(...items.map(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',k===cur);b.onclick=()=>{pick(k);sel=null;draw()};return b}));
+  el.replaceChildren(...items.map(([k,t])=>{const b=btn(t,()=>{pick(k);sel=null;draw()});b.setAttribute('aria-pressed',k===cur);return b}));
 }
+function drawMine(){
+  const u=me(),k=u.slot;$('mine').hidden=!k;if(!k)return;
+  const s=get(k),left=()=>act(()=>{put(k,'available');delete u.slot},'You left '+k+'. It is now Available.');
+  if(u.due&&Date.now()>=u.due&&s.s!=='leaving'){
+    $('mtitle').textContent='Still parked at '+k+'?';
+    $('mtext').textContent='Your leaving time has passed. Please answer so others get the right info.';
+    $('mbtns').replaceChildren(btn('Still here',()=>act(()=>u.due=Date.now()+30*MIN,'OK, we will ask again in 30 minutes.')),btn("I've left",left,true));
+    return;
+  }
+  $('mtitle').textContent='Your slot: '+k;
+  $('mtext').textContent=s.s==='leaving'?`Leaving soon (about ${Math.max(0,Math.ceil((s.until-Date.now())/MIN))} min). Tap I've left after you drive out.`:'Leaving at '+new Date(u.due||Date.now()).toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit'})+'. Going earlier? Let other students know.';
+  $('mbtns').replaceChildren(...(s.s==='leaving'
+    ?[btn("I've left",left,true),btn('Not leaving yet',()=>act(()=>put(k,'occupied'),'Cancelled.'))]
+    :[...[2,5,10].map(m=>btn('In '+m+' min',()=>act(()=>put(k,'leaving',{until:Date.now()+m*MIN}),k+' now shows Leaving soon.'))),btn("I've left",left)]));
+}
+function drawPanel(){
+  $('panel').hidden=!sel;if(!sel)return;
+  const k=sel,s=get(k),mine=me().slot===k,taken=owner(k),b=[];
+  const canPark=!me().slot&&!taken&&(s.s==='available'||s.left);
+  $('ptitle').textContent=k+': '+NAME[s.s];
+  $('ptext').textContent=mine?'This is your slot. Use the buttons at the top.':taken?'Another student is checked in here. Car already gone? Tap It\'s empty.':s.check?'The last driver did not check out. Is it empty?':s.left?'The driver has left. Waiting for another student to confirm.':s.at?`Last updated ${Math.floor((Date.now()-s.at)/MIN)} min ago.`:'Sample data.';
+  $('platebox').hidden=!canPark;
+  if(canPark)b.push(btn('I parked here',()=>checkIn(k),true));
+  if(!mine)b.push(btn("It's empty",()=>report(k,true)));
+  if(!mine&&!taken)b.push(btn("It's taken",()=>report(k,false)));
+  $('pbtns').replaceChildren(...b);
+}
+const go=p=>{page=p;$('msg').textContent='';draw();scrollTo(0,0)};
 function draw(){
+  const u=me();$('login').hidden=!!u;$('app').hidden=!u;if(!u)return;
+  $('who').textContent=`Hi ${u.name}!`;$('acc').textContent=`${u.name}, ${u.matric}`;
+  $('stitle').textContent=`${zname(zone)}: ${TYPES[type].toLowerCase()} slots`;
+  for(const p of ['home','slots','community','account'])$('p-'+p).hidden=p!==page;
+  for(const x of Object.values(db.users))if(x.slot&&x.due&&Date.now()>x.due+30*MIN){const o=db.slots[x.slot]||{};put(x.slot,'occupied',{check:true,report:o.report,by:o.by});delete x.slot;save()}
+  const count=(z,st)=>Array.from({length:CAP[type][z]},(_,i)=>get(id(z,i+1)).s).filter(s=>s===st).length;
   tabs($('types'),Object.entries(TYPES),type,k=>type=k);
-  tabs($('zones'),ZONES.map(z=>[z,`Zone ${z}: ${!CAP[type][z]?'none':freeIn(z)?freeIn(z)+' free':'full'}`]),zone,k=>zone=k);
-  const best=ZONES.reduce((a,b)=>freeIn(b)>freeIn(a)?b:a);
-  $('count').textContent=freeIn(best)?`Suggested: head to Zone ${best} (${freeIn(best)} slots free).`:'All zones are full.';
-  $('grid').replaceChildren(...Array.from({length:CAP[type][zone]},(_,i)=>{
-    const c=code(i+1),b=document.createElement('button'),full=busy(zone,i+1);
-    b.className='slot'+(sel===c?' sel':'');b.textContent=zone+(i+1);b.disabled=full;
-    b.setAttribute('aria-label',c+(full?' taken':' empty'));
-    if(!full)b.onclick=()=>{if(car){$('done').textContent='You are already checked in. Check out first.';$('ticket').scrollIntoView({behavior:'smooth'});return}sel=c;$('done').textContent='';draw();$('formbox').scrollIntoView({behavior:'smooth'})};
-    return b;
+  tabs($('zones'),ZONES.map(z=>[z,zname(z)]),zone,k=>zone=k);
+  const best=ZONES.reduce((a,b)=>count(b,'available')>count(a,'available')?b:a);
+  $('hint').textContent=count(best,'available')?`Suggested: ${zname(best)}. Tap a zone to see its slots.`:'No confirmed space right now.';
+  $('cards').replaceChildren(...ZONES.map(z=>{
+    const c=CAP[type][z],b=btn('',()=>{zone=z;sel=null;go('slots')});b.className='zc';
+    const num=document.createElement('b');num.textContent=c?count(z,'available'):'-';
+    const t=document.createElement('small');t.textContent=c?`free of ${c}`:'no parking';
+    const l=document.createElement('small');l.textContent=c?`${count(z,'leaving')} leaving soon`:'\u00a0';
+    b.append(zname(z),num,t,l);return b;
   }));
-  if(!CAP[type][zone])$('grid').textContent='No parking here';
-  $('formbox').hidden=!sel||!!car;
-  $('ftitle').textContent='Check in: slot '+sel;
-  $('ticket').hidden=!car;
-  if(car)$('info').replaceChildren(...[`Slot ${car.slot}`,`${car.nama} (${car.matrik})`,`Plate: ${car.plat}`,`Time in: ${jam(car.masuk)}`].map((t,i)=>{const p=document.createElement(i?'p':'h2');p.textContent=t;return p}));
+  $('grid').replaceChildren(...Array.from({length:CAP[type][zone]},(_,i)=>{
+    const k=id(zone,i+1),s=get(k).s,mine=u.slot===k,b=btn(zone+(i+1),()=>{sel=k;$('msg').textContent='';draw();$('panel').scrollIntoView({behavior:'smooth',block:'nearest'})});
+    b.className=`slot ${s}${sel===k?' sel':''}${mine?' mine':''}`;b.setAttribute('aria-label',k+' '+NAME[s]);
+    const t=document.createElement('small');t.textContent=mine?'You':{available:'Free',leaving:'Soon',occupied:'Full'}[s];b.append(t);return b;
+  }));
+  drawMine();drawPanel();
+  const list=[];
+  for(const k of Object.keys(db.slots)){const x=get(k);if(x.by!==String(db.me)&&(x.check||x.report&&Date.now()<x.at+15*MIN))list.push([k,x])}
+  $('pending').replaceChildren(...list.map(([k,x])=>{
+    const d=document.createElement('div'),t=document.createElement('p'),empty=x.report!=='full';
+    t.textContent=x.report?`${k}: reported ${empty?'empty':'taken'}, ${Math.floor((Date.now()-x.at)/MIN)} min ago`:`${k}: driver did not check out. Is it empty?`;
+    d.className='row';d.append(t,btn('Yes, correct',()=>report(k,empty),true),btn('No',()=>report(k,!empty)));return d;
+  }));
+  if(!list.length)$('pending').textContent='Nothing to check right now.';
+  tabs($('nav'),[['home','Home'],['slots','Slots'],['community',list.length?`Updates (${list.length})`:'Updates'],['account','Account']],page,p=>page=p);
+  $('rlist').replaceChildren(...db.reports.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
 }
-const norm=v=>v.replace(/\s/g,'').toUpperCase();
-$('form').onsubmit=e=>{
-  e.preventDefault();
-  const d={slot:sel,masuk:Date.now()};['nama','matrik','plat'].forEach(f=>d[f]=$(f).value.trim());
-  if(!d.nama||!d.matrik||!d.plat){$('err').textContent='Please fill in all fields.';return}
-  d.plat=d.plat.toUpperCase();car=d;save();sel=null;$('err').textContent='';$('form').reset();draw();$('ticket').scrollIntoView({behavior:'smooth'});
+$('lform').onsubmit=e=>{e.preventDefault();const name=$('nama').value.trim();if(!name)return;db.users[db.me]={name,matric:$('matrik').value};save();$('lform').reset();draw()};
+$('swap').onclick=()=>{db.me=db.me===1?2:1;sel=null;$('plat').value='';$('msg').textContent='';save();draw()};
+$('logout').onclick=()=>{if(me().slot){$('msg').textContent="Tap I've left before signing out.";return}delete db.users[db.me];sel=null;save();draw()};
+$('rep').onsubmit=e=>{e.preventDefault();const t=$('rtext').value.trim();if(!t)return;db.reports.unshift(`${$('rzone').value}, ${$('rkind').value}: ${t}`);$('rtext').value='';save();$('msg').textContent='Report saved.';draw()};
+// ADMIN DEMO LOGIN
+
+$('adminBtn').onclick=()=>{
+  $('login').hidden=true;
+  $('adminLogin').hidden=false;
 };
-$('out').onsubmit=e=>{
-  e.preventDefault();
-  if(norm($('platout').value)!==norm(car.plat)){$('errout').textContent='Plate number does not match your check-in.';return}
-  $('done').textContent=`Slot ${car.slot} is now free. Time out: ${jam(Date.now())}. Drive safe!`;
-  car=null;save();$('errout').textContent='';$('out').reset();draw();$('done').scrollIntoView({behavior:'smooth'});
+
+$('backStudent').onclick=()=>{
+  $('adminLogin').hidden=true;
+  $('login').hidden=false;
 };
-let reports=[];
-try{reports=JSON.parse(localStorage.getItem('parksense-reports'))||[]}catch(e){}
-const showReports=()=>$('rlist').replaceChildren(...reports.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
-$('rep').onsubmit=e=>{
+
+$('adminForm').onsubmit=e=>{
   e.preventDefault();
-  const t=$('rtext').value.trim();
-  if(!t){$('rmsg').textContent='Please describe the problem.';return}
-  reports.unshift(`${$('rzone').value}, ${$('rkind').value}: ${t}`);
-  try{localStorage.setItem('parksense-reports',JSON.stringify(reports))}catch(e){}
-  $('rtext').value='';$('rmsg').textContent='Report saved.';showReports();
+
+  const username=$('adminUser').value;
+  const password=$('adminPass').value;
+
+  if(username==='admin' && password==='parksense123'){
+
+    $('adminLogin').hidden=true;
+    $('app').hidden=true;
+    $('adminDashboard').hidden=false;
+    renderAdmin();
+
+  }else{
+    $('adminMsg').textContent='Invalid username or password.';
+  }
 };
-showReports();
-window.claude?.hot?.snapshot(()=>({type,zone,sel,f:FIELDS.map(f=>$(f).value)}));
-function start(s){if(s?.f){({type,zone,sel}=s);FIELDS.forEach((f,i)=>$(f).value=s.f[i])}draw()}
+
+function renderAdmin(){
+  const totalSlots=Object.values(CAP).reduce((sum,zones)=>sum+Object.values(zones).reduce((a,b)=>a+b,0),0);
+  const students=Object.keys(db.users).length;
+  const reports=db.reports.length;
+  $('adminStats').replaceChildren(
+    ...[['Students',students],['Parking reports',reports],['Parking slots',totalSlots]].map(([label,value])=>{
+      const card=document.createElement('div');
+      card.className='zc';
+      const number=document.createElement('b');
+      number.textContent=value;
+      const caption=document.createElement('small');
+      caption.textContent=label;
+      card.append(number,caption);
+      return card;
+    })
+  );
+
+  const parking=Object.entries(db.slots);
+  $('adminParking').replaceChildren(...(parking.length ? parking.map(([key,value])=>{
+    const p=document.createElement('p');
+    p.textContent=key+' — '+(NAME[value.s]||value.s||'Unknown');
+    return p;
+  }) : [Object.assign(document.createElement('p'),{textContent:'No parking updates yet.'})]));
+
+  $('adminReports').replaceChildren(...(db.reports.length ? db.reports.map((report,index)=>{
+    const item=document.createElement('div');
+    item.className='row';
+    const description=document.createElement('p');
+    description.style.flex='1';
+    description.textContent=report;
+    const remove=btn('Delete',()=>{
+      db.reports.splice(index,1);
+      save();
+      renderAdmin();
+    });
+    item.append(description,remove);
+    return item;
+  }) : [Object.assign(document.createElement('p'),{textContent:'No student reports yet.'})]));
+}
+
+$('adminLogout').onclick=()=>{
+  $('adminDashboard').hidden=true;
+  $('login').hidden=false;
+  $('adminForm').reset();
+  $('adminMsg').textContent='';
+};
+
+setInterval(()=>{if(me())draw()},30000);
+window.claude?.hot?.snapshot(()=>({type,zone,sel,page}));
+function start(s){if(s?.type)({type,zone,sel,page='home'}=s);draw()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 </script>
 </body>
